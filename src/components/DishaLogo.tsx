@@ -1,5 +1,4 @@
-import { motion, useAnimationFrame, useMotionValue, useTransform } from "framer-motion";
-import { useRef } from "react";
+import { motion } from "framer-motion";
 
 interface DishaLogoProps {
   /** Show the text "Disha AI" + tagline beside the icon */
@@ -9,190 +8,120 @@ interface DishaLogoProps {
   /** Dark mode override (for auth/landing dark backgrounds) */
   dark?: boolean;
   className?: string;
-  /** If true, runs a continuous 3D float animation on the icon */
+  /** Subtle hover/float motion */
   animate3d?: boolean;
 }
 
 /**
- * Animated Disha AI logo with 3D rotation and glow effects.
+ * Disha AI brand logo featuring the D monogram, graduation cap, open book,
+ * sweeping orbital ring, and sparkle accent.
  */
 export function DishaLogo({
   showText = true,
   size = 44,
   dark = false,
   className = "",
-  animate3d = true,
+  animate3d = false,
 }: DishaLogoProps) {
-  const textColor = dark ? "#FFFFFF" : "#111827";
-  const subColor = dark ? "rgba(255,255,255,0.65)" : "#6B7280";
-
-  // 3D tilt values driven by time
-  const rotateY = useMotionValue(0);
-  const rotateX = useMotionValue(0);
-  const timeRef = useRef(0);
-
-  useAnimationFrame((t) => {
-    if (!animate3d) return;
-    timeRef.current = t / 1000;
-    // Gentle figure-8 oscillation
-    rotateY.set(Math.sin(timeRef.current * 0.8) * 18);
-    rotateX.set(Math.sin(timeRef.current * 0.5) * 10);
-  });
-
-  // Shadow intensity follows rotation
-  const shadowBlur = useTransform(rotateY, [-18, 0, 18], [6, 28, 6]);
-  const shadowOpacity = useTransform(rotateY, [-18, 0, 18], [0.2, 0.55, 0.2]);
+  const textColor = dark ? "#F8FAFC" : "#0F172A";
+  const subColor = dark ? "rgba(226,232,240,0.72)" : "#64748B";
+  const capTop = dark ? "#F8FAFC" : "#312E81";
+  const capBottom = dark ? "#C7D2FE" : "#4F46E5";
 
   return (
-    <div className={`flex items-center gap-4 ${className}`} style={{ perspective: 600 }}>
-      {/* ── 3D Icon Mark ── */}
+    <div className={`inline-flex items-center gap-3.5 select-none ${className}`}>
+      {/* Logo Mark */}
       <motion.div
-        style={{
-          rotateY: animate3d ? rotateY : 0,
-          rotateX: animate3d ? rotateX : 0,
-          transformStyle: "preserve-3d",
-          width: size,
-          height: size,
-          flexShrink: 0,
-        }}
-        initial={{ scale: 0.6, opacity: 0, rotateY: -40 }}
-        animate={{ scale: 1, opacity: 1, rotateY: 0 }}
-        transition={{ duration: 0.8, type: "spring", stiffness: 120 }}
+        whileHover={{ scale: 1.05 }}
+        animate={animate3d ? { y: [0, -3, 0] } : undefined}
+        transition={
+          animate3d
+            ? { duration: 3.6, repeat: Infinity, ease: "easeInOut" }
+            : { type: "spring", stiffness: 360, damping: 22 }
+        }
+        style={{ width: size, height: size, flexShrink: 0 }}
+        className="relative"
       >
-        {/* Glow halo behind icon */}
-        <motion.div
-          style={{
-            position: "absolute",
-            inset: -size * 0.2,
-            borderRadius: "50%",
-            background: "radial-gradient(circle, rgba(124,58,237,0.45) 0%, transparent 70%)",
-            filter: `blur(${size * 0.3}px)`,
-            opacity: shadowOpacity,
-            pointerEvents: "none",
-            zIndex: 0,
-          }}
-        />
-
         <svg
-          viewBox="0 0 120 120"
+          viewBox="0 0 140 120"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          style={{ width: "100%", height: "100%", position: "relative", zIndex: 1 }}
+          className="w-full h-full drop-shadow-[0_6px_16px_rgba(79,70,229,0.35)]"
         >
           <defs>
-            <linearGradient id="disha-main" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#7C3AED" />
-              <stop offset="60%" stopColor="#6D28D9" />
+            <linearGradient id="disha-d-grad" x1="18%" y1="10%" x2="88%" y2="92%">
+              <stop offset="0%" stopColor="#38BDF8" />
+              <stop offset="45%" stopColor="#3B82F6" />
+              <stop offset="78%" stopColor="#7C3AED" />
+              <stop offset="100%" stopColor="#A855F7" />
+            </linearGradient>
+            <linearGradient id="disha-orbit-grad" x1="0%" y1="80%" x2="100%" y2="10%">
+              <stop offset="0%" stopColor="#38BDF8" />
+              <stop offset="50%" stopColor="#E0E7FF" />
+              <stop offset="100%" stopColor="#C084FC" />
+            </linearGradient>
+            <linearGradient id="disha-book-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#38BDF8" />
               <stop offset="100%" stopColor="#2563EB" />
             </linearGradient>
-            <linearGradient id="disha-shine" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.35)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+            <linearGradient id="disha-sparkle" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#E9D5FF" />
             </linearGradient>
-            <filter id="disha-shadow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#7C3AED" floodOpacity="0.5" />
-            </filter>
           </defs>
 
-          {/* ── Outer D body ── */}
-          <motion.path
-            d="M22 14 L22 106 L58 106 C88 106 104 87 104 60 C104 33 88 14 58 14 Z"
-            fill="url(#disha-main)"
-            filter="url(#disha-shadow)"
-            initial={{ pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 1.0, ease: "easeOut" }}
+          {/* Outer D with hollow inner cutout using evenodd */}
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="M34 16 H68 C97 16 114 34 114 60 C114 86 97 104 68 104 H34 V16 Z M50 31 V89 H67 C87 89 98 76 98 60 C98 44 87 31 67 31 H50 Z"
+            fill="url(#disha-d-grad)"
           />
 
-          {/* ── Shine overlay on D ── */}
-          <motion.path
-            d="M22 14 L22 62 L58 62 C88 62 104 46 104 33 C104 22 94 14 80 14 Z"
-            fill="url(#disha-shine)"
-            opacity={0.6}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.6 }}
-            transition={{ delay: 0.6, duration: 0.5 }}
+          {/* Open Book inside lower-left of D */}
+          <path
+            d="M33 88 C43 79 54 78 65 84 C54 83 44 86 35 94 Z"
+            fill="url(#disha-book-grad)"
+          />
+          <path
+            d="M38 78 C47 71 57 71 66 77 C56 76 47 78 39 84 Z"
+            fill="#60A5FA"
           />
 
-          {/* ── Inner cut-out (white) ── */}
-          <motion.path
-            d="M36 28 L36 92 L57 92 C78 92 90 78 90 60 C90 42 78 28 57 28 Z"
-            fill="white"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.4, duration: 0.5 }}
+          {/* Graduation Cap inside D */}
+          <polygon points="73,37 93,45 73,53 53,45" fill={capTop} />
+          <path d="M61 49 V57 C61 60 66 63 73 63 C80 63 85 60 85 57 V49 L73 54 Z" fill={capBottom} />
+          <line x1="89" y1="47" x2="89" y2="59" stroke={capTop} strokeWidth="2" strokeLinecap="round" />
+          <circle cx="89" cy="60.5" r="2" fill={capTop} />
+
+          {/* Sweeping Orbital Ring */}
+          <path
+            d="M14 80 C8 93 26 98 66 83 C106 68 131 44 123 30"
+            stroke="url(#disha-orbit-grad)"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            fill="none"
           />
 
-          {/* ── Pixel dots ── */}
-          <motion.rect x="22" y="100" width="12" height="12" rx="3"
-            fill="url(#disha-main)"
-            initial={{ scale: 0 }} animate={{ scale: 1 }}
-            transition={{ delay: 0.8, type: "spring", stiffness: 250 }}
-            style={{ transformOrigin: "28px 106px" }}
+          {/* Top-right 4-point Star Sparkle */}
+          <path
+            d="M114 10 L116.8 20.2 L127 23 L116.8 25.8 L114 36 L111.2 25.8 L101 23 L111.2 20.2 Z"
+            fill="url(#disha-sparkle)"
           />
-          <motion.rect x="37" y="102" width="9" height="9" rx="2.5"
-            fill="url(#disha-main)" opacity={0.75}
-            initial={{ scale: 0 }} animate={{ scale: 1 }}
-            transition={{ delay: 0.9, type: "spring", stiffness: 250 }}
-            style={{ transformOrigin: "41px 107px" }}
-          />
-          <motion.rect x="50" y="104" width="6" height="6" rx="1.5"
-            fill="url(#disha-main)" opacity={0.5}
-            initial={{ scale: 0 }} animate={{ scale: 1 }}
-            transition={{ delay: 1.0, type: "spring", stiffness: 250 }}
-            style={{ transformOrigin: "53px 107px" }}
-          />
-
-          {/* ── Star sparkle ── */}
-          <motion.g
-            initial={{ scale: 0, rotate: -45, opacity: 0 }}
-            animate={{ scale: 1, rotate: 0, opacity: 1 }}
-            transition={{ delay: 0.65, duration: 0.6, type: "spring", stiffness: 200 }}
-            style={{ transformOrigin: "63px 60px" }}
-          >
-            {/* Pulse ring */}
-            <motion.circle cx="63" cy="60" r="14"
-              fill="none" stroke="#7C3AED" strokeWidth="1.5"
-              animate={{ r: [11, 20, 11], opacity: [0.5, 0, 0.5] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-            />
-            {/* Second pulse ring (offset) */}
-            <motion.circle cx="63" cy="60" r="9"
-              fill="none" stroke="#2563EB" strokeWidth="1"
-              animate={{ r: [8, 17, 8], opacity: [0.35, 0, 0.35] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
-            />
-            {/* Star */}
-            <path
-              d="M63 45 L66.5 57.5 L79 60 L66.5 62.5 L63 75 L59.5 62.5 L47 60 L59.5 57.5 Z"
-              fill="#7C3AED"
-            />
-            {/* Star inner highlight */}
-            <path
-              d="M63 50 L65.2 58.8 L74 60 L65.2 61.2 L63 70 L60.8 61.2 L52 60 L60.8 58.8 Z"
-              fill="white" opacity={0.4}
-            />
-          </motion.g>
         </svg>
       </motion.div>
 
-      {/* ── Wordmark + Tagline ── */}
+      {/* Wordmark + Tagline */}
       {showText && (
-        <motion.div
-          initial={{ opacity: 0, x: -16 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.25, duration: 0.6, type: "spring" }}
-          className="leading-none"
-        >
-          {/* "Disha AI" */}
-          <div className="flex items-baseline gap-2">
+        <div className="leading-none">
+          <div className="flex items-baseline gap-1.5">
             <span
               className="font-extrabold tracking-tight"
               style={{
-                fontSize: Math.max(size * 0.6, 22),
+                fontSize: Math.max(size * 0.56, 20),
                 color: textColor,
                 lineHeight: 1,
-                letterSpacing: "-0.02em",
+                letterSpacing: "-0.025em",
               }}
             >
               Disha
@@ -200,10 +129,10 @@ export function DishaLogo({
             <span
               className="font-extrabold tracking-tight"
               style={{
-                fontSize: Math.max(size * 0.6, 22),
+                fontSize: Math.max(size * 0.56, 20),
                 lineHeight: 1,
-                letterSpacing: "-0.02em",
-                background: "linear-gradient(135deg, #7C3AED 0%, #2563EB 100%)",
+                letterSpacing: "-0.025em",
+                background: "linear-gradient(135deg, #38BDF8 0%, #6366F1 55%, #A855F7 100%)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
                 backgroundClip: "text",
@@ -213,22 +142,17 @@ export function DishaLogo({
             </span>
           </div>
 
-          {/* Tagline */}
-          <motion.span
-            className="mt-1.5 block font-semibold uppercase tracking-widest"
+          <span
+            className="mt-1 block font-medium tracking-[0.16em]"
             style={{
-              fontSize: Math.max(size * 0.24, 11),
+              fontSize: Math.max(size * 0.21, 10),
               color: subColor,
-              lineHeight: 1.5,
-              letterSpacing: "0.16em",
+              lineHeight: 1.35,
             }}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5, duration: 0.5 }}
           >
-            Guiding Careers Through Intelligence
-          </motion.span>
-        </motion.div>
+            Learn • Analyze • Grow
+          </span>
+        </div>
       )}
     </div>
   );

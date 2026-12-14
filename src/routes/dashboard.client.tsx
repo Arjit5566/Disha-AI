@@ -9,12 +9,13 @@ import {
   Sparkles, Info, AlertCircle, Database, FileSpreadsheet, MessageSquare, 
   Code, BarChart3, Calculator, Lock, Briefcase, GraduationCap, MapPin, 
   Building2, RefreshCw, AlertTriangle, ArrowRight, ArrowLeft, Terminal, 
-  BookOpen, Eye, Award, Check, FileCheck, Play, Compass
+  BookOpen, Eye, Award, Check, FileCheck, Play, Compass, Brain, Mic
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
 import { MagneticButton } from "@/components/effects/MagneticButton";
+import { Tilt3DCard } from "@/components/effects/Tilt3DCard";
 import { DashboardScene } from "@/components/three/DashboardScene";
 import { getAnalysis, listMyAnalyses, getCareerNavigation, getAdzunaOpportunitiesForRole } from "@/lib/analysis.functions";
 import { Route } from "./dashboard";
@@ -215,6 +216,12 @@ export default function Dashboard() {
                     className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-white transition-colors bg-primary/10 hover:bg-primary/30 px-3 py-1.5 rounded-full border border-primary/20"
                   >
                     <Briefcase className="h-3.5 w-3.5" /> View Jobs & Internships
+                  </Link>
+                  <Link 
+                    to="/companies"
+                    className="inline-flex items-center gap-1.5 text-xs text-secondary hover:text-white transition-colors bg-secondary/10 hover:bg-secondary/30 px-3 py-1.5 rounded-full border border-secondary/20"
+                  >
+                    <Building2 className="h-3.5 w-3.5" /> Company Career Explorer
                   </Link>
                 </div>
                 <h1 className="text-2xl font-bold flex items-center gap-2">
@@ -783,6 +790,65 @@ export default function Dashboard() {
               <p className="mt-3 text-base text-muted-foreground max-w-xl mx-auto">
                 Your intelligent career companion. Evaluate your readiness, map out missing skills, and run interactive simulations.
               </p>
+            </motion.div>
+
+            {/* 3D Interactive Quick-Launch AI Suite */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-7">
+              {[
+                { label: "Company Explorer", sub: "Live company jobs", to: "/companies" as const, icon: Building2, color: "#8B5CF6", glow: "rgba(139,92,246,0.2)" },
+                { label: "Quiz AI", sub: "Notes to MCQs", to: "/quiz" as const, icon: Brain, color: "#EC4899", glow: "rgba(236,72,153,0.2)" },
+                { label: "Lab Evaluator", sub: "AI code reviews", to: "/lab" as const, icon: Terminal, color: "#06B6D4", glow: "rgba(6,182,212,0.2)" },
+                { label: "Mock Interview", sub: "Proctored AI voice", to: "/interview" as const, icon: Mic, color: "#10B981", glow: "rgba(16,185,129,0.2)" },
+              ].map((tile) => (
+                <Link key={tile.label} to={tile.to} className="block h-full">
+                  <Tilt3DCard
+                    intensity={7}
+                    glowColor={tile.glow}
+                    className="card rounded-2xl p-4 border border-border bg-card/85 backdrop-blur-xl hover:border-primary/40 transition-colors flex flex-col gap-2"
+                  >
+                    <div style={{ transform: "translateZ(14px)" }} className="flex items-center gap-3">
+                      <div
+                        className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0"
+                        style={{ background: `${tile.color}20`, border: `1px solid ${tile.color}40` }}
+                      >
+                        <tile.icon className="h-4.5 w-4.5" style={{ color: tile.color }} />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-foreground truncate">{tile.label}</div>
+                        <div className="text-[10px] text-muted-foreground truncate">{tile.sub}</div>
+                      </div>
+                    </div>
+                  </Tilt3DCard>
+                </Link>
+              ))}
+            </div>
+
+            {/* Company Explorer Spotlight Banner */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 }}
+              className="card rounded-2xl p-4 mb-6 border border-primary/25 bg-gradient-to-r from-primary/10 via-card to-blue-500/10 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-primary/20 border border-primary/30 flex items-center justify-center text-primary shrink-0">
+                  <Building2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
+                    Explore Jobs by Company Name <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/20 text-primary font-bold">New</span>
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Search openings at Google, Microsoft, Amazon, Tata & more worldwide using live Adzuna data.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/companies"
+                className="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 shadow-sm shadow-primary/20"
+              >
+                Launch Explorer <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </motion.div>
 
             {/* Upload Area & Goal Cards Grid */}

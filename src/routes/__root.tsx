@@ -10,6 +10,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
+import { SmoothScrollProvider } from "@/components/effects/SmoothScrollProvider";
 
 function NotFoundComponent() {
   return (
@@ -106,8 +107,10 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <Outlet />
-          <Toaster richColors position="top-right" />
+          <SmoothScrollProvider>
+            <Outlet />
+            <Toaster richColors position="top-right" />
+          </SmoothScrollProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

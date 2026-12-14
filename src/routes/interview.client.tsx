@@ -143,6 +143,7 @@ export default function InterviewClient() {
   const elapsedRef = useRef(0);
   const violationsRef = useRef<ProctoringViolation[]>([]);
   const screenRef = useRef<Screen>("setup");
+  const warningModalOpenRef = useRef(false);
   const lastViolationTimeRef = useRef<number>(0);
   const consecutivePhoneRef = useRef<number>(0);
   const consecutiveMultiPersonRef = useRef<number>(0);
@@ -165,6 +166,10 @@ export default function InterviewClient() {
     violationsRef.current = violations;
   }, [violations]);
 
+  useEffect(() => {
+    warningModalOpenRef.current = warningModalOpen;
+  }, [warningModalOpen]);
+
   // Pre-load speech voices and AI vision model in background
   useEffect(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -175,6 +180,7 @@ export default function InterviewClient() {
     // canvas fallbacks work even before CDN models finish loading.
     setAiModelLoaded(true);
     loadProctoringModels().then(() => {
+      objectModelRef.current = getObjectDetectionModel();
       console.log("[Proctor] Models ready");
     }).catch((err) => {
       console.warn("[Proctor] Model pre-load warning:", err);
@@ -215,10 +221,16 @@ export default function InterviewClient() {
     };
   }, []);
 
-  // Timer
+  // Reset timer only when entering interview screen
   useEffect(() => {
     if (screen === "interview") {
       setElapsed(0);
+    }
+  }, [screen]);
+
+  // Run elapsed timer only while interview is active and NOT paused by a warning
+  useEffect(() => {
+    if (screen === "interview" && !warningModalOpen) {
       timerRef.current = setInterval(() => setElapsed(v => v + 1), 1000);
     } else {
       if (timerRef.current) {
@@ -227,9 +239,12 @@ export default function InterviewClient() {
       }
     }
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
     };
-  }, [screen]);
+  }, [screen, warningModalOpen]);
 
   // Stop video stream
   const stopMediaStream = useCallback(() => {
@@ -277,10 +292,12 @@ export default function InterviewClient() {
 
   const triggerViolation = useCallback((type: ProctoringViolation["type"], message: string) => {
     if (screenRef.current !== "interview") return;
+    // Do not fire another strike while the test is already paused on Warning 1
+    if (warningModalOpenRef.current) return;
 
     const now = Date.now();
-    // Cooldown of 4000ms to prevent double-firing on refocus
-    if (now - lastViolationTimeRef.current < 4000) return;
+    // Cooldown of 3500ms to prevent double-firing on refocus
+    if (now - lastViolationTimeRef.current < 3500) return;
     lastViolationTimeRef.current = now;
 
     const currentCount = violationsRef.current.length + 1;
@@ -299,15 +316,22 @@ export default function InterviewClient() {
     setViolations(newViolations);
 
     if (currentCount === 1) {
-      // ⚠️ FIRST VIOLATION: Show warning message & play warning chime
+      // ⚠️ FIRST WARNING: Pause test (timer, mic, speech, proctoring) and show warning sign
       playWarningBeep();
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch { /* ignore stop error */ }
+        setIsRecording(false);
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        try { window.speechSynthesis.pause(); } catch { /* ignore pause error */ }
+      }
       setActiveWarning(record);
       setWarningModalOpen(true);
-      toast.warning(`⚠️ Warning 1/2: ${message}`, {
+      toast.warning(`⚠️ Test Paused — Warning 1/2: ${message}`, {
         duration: 7000,
       });
     } else {
-      // 🛑 SECOND VIOLATION: Cancel and terminate interview immediately
+      // 🛑 SECOND WARNING: Cancel and terminate interview immediately
       playTerminationBuzzer();
       setWarningModalOpen(false);
       setActiveWarning(null);
@@ -318,7 +342,7 @@ export default function InterviewClient() {
       }
       exitFullscreen();
       setScreen("cancelled");
-      toast.error("Interview Cancelled! Multiple proctoring infractions detected.", {
+      toast.error("Interview Cancelled! Warning appeared 2 times.", {
         duration: 9000,
       });
     }
@@ -384,7 +408,7 @@ export default function InterviewClient() {
     }
 
     const intervalId = setInterval(async () => {
-      if (screenRef.current !== "interview") return;
+      if (screenRef.current !== "interview" || warningModalOpenRef.current) return;
       const video = videoRef.current;
       if (!video || video.readyState < 2 || video.paused || video.ended) {
         return;
@@ -1296,7 +1320,7 @@ export default function InterviewClient() {
                         </div>
                         <div>
                           <span className="text-[10px] uppercase font-black tracking-widest text-amber-400 bg-amber-500/15 px-2.5 py-0.5 rounded border border-amber-500/30">
-                            Warning Strike 1 of 2
+                            ⏸️ Test Paused · Warning 1 of 2
                           </span>
                           <h3 className="text-base font-black text-foreground mt-1">
                             Anti-Cheat Infraction Detected
@@ -1325,7 +1349,16 @@ export default function InterviewClient() {
                       </div>
 
                       <button
-                        onClick={() => setWarningModalOpen(false)}
+                        onClick={() => {
+                          consecutivePhoneRef.current = 0;
+                          consecutiveMultiPersonRef.current = 0;
+                          consecutiveAwayRef.current = 0;
+                          lastViolationTimeRef.current = Date.now();
+                          setWarningModalOpen(false);
+                          if (typeof window !== "undefined" && "speechSynthesis" in window) {
+                            try { window.speechSynthesis.resume(); } catch { /* ignore resume error */ }
+                          }
+                        }}
                         className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-3.5 text-xs font-black text-black uppercase tracking-wider transition-all shadow-lg hover:shadow-amber-500/20 cursor-pointer"
                       >
                         I Understand — Resume Interview

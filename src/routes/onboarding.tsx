@@ -1,97 +1,31 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { useRef, useEffect, useState, useMemo } from "react";
+import { createFileRoute, useNavigate, Link, ClientOnly } from "@tanstack/react-router";
+import { motion, AnimatePresence } from "framer-motion";
+import { useRef, useEffect, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   Brain, FileText, Target, BookOpen, Briefcase, GraduationCap,
   FileCheck, TrendingUp, ArrowRight, Sparkles, Star, Zap, ChevronRight,
-  MapPin, DollarSign, Clock, CheckCircle, Play
+  MapPin, DollarSign, CheckCircle, Play, Rotate3d, MousePointerClick
 } from "lucide-react";
+import { HeroScene } from "@/components/three/HeroScene";
+import { Tilt3DCard } from "@/components/effects/Tilt3DCard";
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export const Route = createFileRoute("/onboarding")({ component: OnboardingPage });
 
-// --- Floating Particle ---
-function Particle({ x, y, size, duration, delay, color }: { x: number; y: number; size: number; duration: number; delay: number; color: string }) {
-  return (
-    <motion.div
-      className="absolute rounded-full pointer-events-none"
-      style={{ left: `${x}%`, top: `${y}%`, width: size, height: size, background: color, filter: "blur(1px)" }}
-      animate={{ y: [0, -30, 0], opacity: [0.2, 0.8, 0.2], scale: [1, 1.3, 1] }}
-      transition={{ duration, delay, repeat: Infinity, ease: "easeInOut" }}
-    />
-  );
-}
-
-// --- Animated Grid Background ---
-function GridBg() {
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      <div className="absolute inset-0" style={{
-        backgroundImage: "linear-gradient(rgba(139,92,246,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(139,92,246,0.06) 1px, transparent 1px)",
-        backgroundSize: "60px 60px",
-      }} />
-      <motion.div className="absolute inset-0" style={{
-        backgroundImage: "linear-gradient(rgba(6,182,212,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,212,0.04) 1px, transparent 1px)",
-        backgroundSize: "120px 120px",
-      }} animate={{ opacity: [0.5, 1, 0.5] }} transition={{ duration: 4, repeat: Infinity }} />
-    </div>
-  );
-}
-
-// --- Blob ---
-function Blob({ className, color1, color2, duration = 8 }: { className: string; color1: string; color2: string; duration?: number }) {
-  return (
-    <motion.div
-      className={`absolute rounded-full pointer-events-none blur-[100px] opacity-30 ${className}`}
-      style={{ background: `radial-gradient(circle, ${color1}, ${color2})` }}
-      animate={{ scale: [1, 1.2, 1], x: [0, 30, 0], y: [0, -20, 0] }}
-      transition={{ duration, repeat: Infinity, ease: "easeInOut" }}
-    />
-  );
-}
-
-// --- AI Robot ---
-function AIRobot() {
-  return (
-    <motion.div
-      className="relative w-48 h-48 mx-auto"
-      animate={{ y: [0, -15, 0] }}
-      transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-    >
-      {/* Orbital rings */}
-      {[70, 90, 110].map((r, i) => (
-        <motion.div key={i} className="absolute inset-0 flex items-center justify-center"
-          animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
-          transition={{ duration: 6 + i * 2, repeat: Infinity, ease: "linear" }}>
-          <div className="rounded-full border border-purple-500/30" style={{ width: r * 2, height: r * 2 }}>
-            <div className="w-2.5 h-2.5 rounded-full bg-violet-400 shadow-[0_0_8px_rgba(139,92,246,0.8)] -translate-y-full ml-[48%]" />
-          </div>
-        </motion.div>
-      ))}
-      {/* Body */}
-      <div className="absolute inset-8 rounded-3xl glass-dark border border-violet-500/40 flex flex-col items-center justify-center shadow-[0_0_40px_rgba(139,92,246,0.4)]">
-        <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity }}>
-          <Brain className="w-10 h-10 text-violet-400" />
-        </motion.div>
-        <div className="mt-2 flex gap-1">
-          {[0, 0.2, 0.4].map((d, i) => (
-            <motion.div key={i} className="w-1.5 h-1.5 rounded-full bg-cyan-400"
-              animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.5, delay: d, repeat: Infinity }} />
-          ))}
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
 const FEATURES = [
-  { icon: FileText, title: "Resume Analysis", desc: "AI extracts skills, projects, education, certifications and experience.", color: "#8B5CF6", glow: "rgba(139,92,246,0.3)" },
-  { icon: Target, title: "Skill Gap Detection", desc: "Compare your resume with industry requirements and identify missing skills.", color: "#06B6D4", glow: "rgba(6,182,212,0.3)" },
-  { icon: BookOpen, title: "Learning Recommendations", desc: "Recommend courses, certifications, roadmaps and learning resources.", color: "#10B981", glow: "rgba(16,185,129,0.3)" },
-  { icon: TrendingUp, title: "Career Guidance", desc: "Provide role suggestions and career growth insights.", color: "#F59E0B", glow: "rgba(245,158,11,0.3)" },
-  { icon: Briefcase, title: "Job Recommendations", desc: "Find relevant jobs based on resume analysis, skills and career goals.", color: "#EF4444", glow: "rgba(239,68,68,0.3)" },
-  { icon: GraduationCap, title: "Internship Matching", desc: "Suggest internships suitable for current skills and experience level.", color: "#8B5CF6", glow: "rgba(139,92,246,0.3)" },
-  { icon: FileCheck, title: "ATS Optimization", desc: "Improve ATS score and increase your interview chances.", color: "#06B6D4", glow: "rgba(6,182,212,0.3)" },
-  { icon: Zap, title: "Progress Tracking", desc: "Track skill growth and career development over time.", color: "#F59E0B", glow: "rgba(245,158,11,0.3)" },
+  { icon: FileText, title: "Resume Analysis", desc: "AI extracts skills, projects, education, certifications and experience.", route: "/dashboard" as const, color: "#8B5CF6", glow: "rgba(139,92,246,0.22)" },
+  { icon: Target, title: "Skill Gap Detection", desc: "Compare your resume with industry requirements and identify missing skills.", route: "/dashboard" as const, color: "#06B6D4", glow: "rgba(6,182,212,0.22)" },
+  { icon: BookOpen, title: "Learning Recommendations", desc: "Recommend courses, certifications, roadmaps and learning resources.", route: "/quiz" as const, color: "#10B981", glow: "rgba(16,185,129,0.22)" },
+  { icon: TrendingUp, title: "Career Guidance", desc: "Provide role suggestions and career growth insights.", route: "/dashboard" as const, color: "#F59E0B", glow: "rgba(245,158,11,0.22)" },
+  { icon: Briefcase, title: "Company Career Explorer", desc: "Explore live global jobs & internships with personalized skill matching.", route: "/companies" as const, color: "#60A5FA", glow: "rgba(96,165,250,0.22)" },
+  { icon: GraduationCap, title: "Internship Matching", desc: "Suggest internships suitable for current skills and experience level.", route: "/companies" as const, color: "#A78BFA", glow: "rgba(167,139,250,0.22)" },
+  { icon: FileCheck, title: "ATS Optimization", desc: "Improve ATS score and increase your interview chances.", route: "/dashboard" as const, color: "#22D3EE", glow: "rgba(34,211,238,0.22)" },
+  { icon: Zap, title: "Progress Tracking", desc: "Track skill growth, badges, and career development over time.", route: "/profile" as const, color: "#FBBF24", glow: "rgba(251,191,36,0.22)" },
 ];
 
 const STEPS = [
@@ -100,7 +34,7 @@ const STEPS = [
   { n: "03", title: "Skill Gap Analysis", desc: "Identify missing skills for your desired role.", icon: Target },
   { n: "04", title: "Career Intelligence", desc: "Generate personalized career insights.", icon: Sparkles },
   { n: "05", title: "Learning Paths", desc: "Recommend courses and certifications.", icon: BookOpen },
-  { n: "06", title: "Job & Internship Match", desc: "Find matching opportunities based on your profile.", icon: Briefcase },
+  { n: "06", title: "Job & Internship Match", desc: "Find matching opportunities tailored to your skills.", icon: Briefcase },
   { n: "07", title: "ATS Optimization", desc: "Improve resume quality and ATS score.", icon: FileCheck },
   { n: "08", title: "Achieve Goals", desc: "Track progress and land better opportunities.", icon: Star },
 ];
@@ -114,253 +48,378 @@ const JOBS = [
 export default function OnboardingPage() {
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: containerRef });
-  const heroY = useTransform(scrollYProgress, [0, 0.3], [0, -60]);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [activeFeature, setActiveFeature] = useState(0);
+  const [activeStep, setActiveStep] = useState(0);
   const [activeJob, setActiveJob] = useState(0);
+  const [pulseCount, setPulseCount] = useState(0);
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => setMousePos({ x: e.clientX, y: e.clientY });
-    window.addEventListener("mousemove", handler);
-    return () => window.removeEventListener("mousemove", handler);
-  }, []);
-
-  useEffect(() => {
-    const t = setInterval(() => setActiveJob(j => (j + 1) % JOBS.length), 3000);
+    const t = setInterval(() => setActiveJob((j) => (j + 1) % JOBS.length), 3500);
     return () => clearInterval(t);
   }, []);
 
-  const particles = useMemo(() => Array.from({ length: 40 }, (_, i) => ({
-    id: i, x: Math.random() * 100, y: Math.random() * 100,
-    size: Math.random() * 3 + 1, duration: Math.random() * 4 + 3,
-    delay: Math.random() * 2,
-    color: ["rgba(139,92,246,0.6)", "rgba(6,182,212,0.6)", "rgba(167,139,250,0.6)"][i % 3],
-  })), []);
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const prefersReduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>(".gs-reveal").forEach((el) => {
+        gsap.from(el, {
+          y: 36,
+          opacity: 0,
+          duration: 0.7,
+          ease: "power3.out",
+          scrollTrigger: { trigger: el, start: "top 86%", once: true },
+        });
+      });
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  const currentFeature = FEATURES[activeFeature];
 
   return (
-    <div ref={containerRef} className="relative min-h-screen bg-[#050714] text-white overflow-x-hidden">
-      {/* Mouse glow */}
-      <div className="fixed inset-0 pointer-events-none z-0 transition-all duration-300" style={{
-        background: `radial-gradient(600px circle at ${mousePos.x}px ${mousePos.y}px, rgba(139,92,246,0.06), transparent 50%)`,
-      }} />
-
-      <GridBg />
-      <Blob className="w-[500px] h-[500px] -top-40 -left-40" color1="rgba(139,92,246,0.6)" color2="transparent" duration={10} />
-      <Blob className="w-[400px] h-[400px] top-1/3 -right-40" color1="rgba(6,182,212,0.5)" color2="transparent" duration={8} />
-      <Blob className="w-[300px] h-[300px] bottom-0 left-1/3" color1="rgba(99,102,241,0.4)" color2="transparent" duration={12} />
-
-      {/* Particles */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        {particles.map(p => <Particle key={p.id} {...p} />)}
-      </div>
+    <div
+      ref={containerRef}
+      className="relative min-h-screen text-white overflow-x-hidden"
+      style={{
+        background:
+          "radial-gradient(ellipse at 15% 10%, rgba(79,70,229,0.28) 0%, transparent 45%), radial-gradient(ellipse at 85% 25%, rgba(6,182,212,0.18) 0%, transparent 42%), radial-gradient(ellipse at 50% 90%, rgba(124,58,237,0.22) 0%, transparent 50%), linear-gradient(160deg, #0D142B 0%, #121A38 52%, #0C1329 100%)",
+      }}
+    >
+      <div className="fixed inset-0 grid-bg-dark opacity-20 pointer-events-none z-0" />
 
       {/* Nav */}
-      <nav className="relative z-20 flex items-center justify-between px-6 py-4 border-b border-white/5 backdrop-blur-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl gradient-aurora-bg flex items-center justify-center">
+      <nav className="relative z-20 flex items-center justify-between px-6 py-4 border-b border-white/10 backdrop-blur-md">
+        <Link to="/" className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl gradient-aurora-bg flex items-center justify-center shadow-lg shadow-violet-500/25">
             <Brain className="w-4 h-4 text-white" />
           </div>
           <span className="text-lg font-bold gradient-text">Disha AI</span>
+        </Link>
+        <div className="flex items-center gap-4">
+          <Link to="/companies" className="hidden sm:inline text-sm text-cyan-300 hover:text-white transition-colors">
+            Company Explorer
+          </Link>
+          <button
+            onClick={() => navigate({ to: "/dashboard" })}
+            className="flex items-center gap-1.5 text-sm text-white/75 hover:text-white transition-colors cursor-pointer"
+          >
+            Go to Dashboard <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
-        <button onClick={() => navigate({ to: "/dashboard" })}
-          className="flex items-center gap-2 text-sm text-white/60 hover:text-white transition-colors">
-          Skip intro <ChevronRight className="w-4 h-4" />
-        </button>
       </nav>
 
-      {/* ── HERO ── */}
-      <motion.section style={{ y: heroY }} className="relative z-10 px-6 pt-20 pb-32 text-center max-w-5xl mx-auto">
-        <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6 }}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-300 text-sm font-medium mb-8">
-          <Sparkles className="w-4 h-4" /> Powered by Advanced AI
-        </motion.div>
+      {/* ── HERO WITH SINGLE CLEAN INTERACTIVE 3D STAGE ── */}
+      <section className="relative z-10 px-6 pt-12 pb-24 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div className="text-center lg:text-left space-y-6">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-violet-400/35 bg-violet-500/15 text-violet-200 text-xs font-semibold backdrop-blur-md"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-cyan-300" /> Interactive AI Career Companion
+          </motion.div>
 
-        <AIRobot />
+          <motion.h1
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.12 }}
+            className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight"
+          >
+            What is <span className="gradient-text">Disha AI?</span>
+          </motion.h1>
 
-        <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.7 }}
-          className="mt-10 text-5xl md:text-7xl font-bold leading-tight tracking-tight">
-          What is{" "}
-          <span className="gradient-text">Disha AI?</span>
-        </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.24 }}
+            className="text-base sm:text-lg text-slate-200/80 max-w-xl mx-auto lg:mx-0 leading-relaxed"
+          >
+            Disha AI analyzes your resume, identifies skill gaps, creates personalized learning paths, runs proctored AI mock interviews, and helps you discover real jobs & internships.
+          </motion.p>
 
-        <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.7 }}
-          className="mt-6 text-lg md:text-xl text-white/60 max-w-3xl mx-auto leading-relaxed">
-          Disha AI is your intelligent career companion that analyzes your resume, identifies skill gaps,
-          recommends personalized learning paths, and helps you discover jobs and internships that match your profile.
-        </motion.p>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.36 }}
+            className="flex flex-wrap items-center justify-center lg:justify-start gap-4"
+          >
+            <button
+              onClick={() => navigate({ to: "/dashboard" })}
+              className="group flex items-center gap-2 px-7 py-3.5 rounded-2xl gradient-aurora-bg font-bold text-white shadow-[0_0_30px_rgba(139,92,246,0.45)] hover:-translate-y-0.5 transition-all cursor-pointer"
+            >
+              Get Started <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+            <button
+              onClick={() => navigate({ to: "/companies" })}
+              className="flex items-center gap-2 px-7 py-3.5 rounded-2xl border border-white/20 bg-white/8 text-white font-semibold hover:bg-white/15 transition-all backdrop-blur-sm cursor-pointer"
+            >
+              <Play className="w-4 h-4" /> Explore Careers
+            </button>
+          </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
-          className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          <button onClick={() => navigate({ to: "/dashboard" })}
-            className="group flex items-center gap-2 px-8 py-4 rounded-2xl gradient-aurora-bg font-bold text-white shadow-[0_0_30px_rgba(139,92,246,0.5)] hover:-translate-y-1 hover:shadow-[0_0_50px_rgba(139,92,246,0.7)] transition-all duration-300">
-            Get Started <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </button>
-          <button className="flex items-center gap-2 px-8 py-4 rounded-2xl border border-white/15 bg-white/5 text-white font-semibold hover:bg-white/10 transition-all duration-300 backdrop-blur-sm">
-            <Play className="w-4 h-4" /> Watch Demo
-          </button>
-        </motion.div>
-
-        {/* Stats strip */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}
-          className="mt-16 grid grid-cols-3 gap-6 max-w-lg mx-auto">
-          {[["10K+", "Users"], ["95%", "Accuracy"], ["500+", "Companies"]].map(([n, l]) => (
-            <div key={l} className="text-center">
-              <div className="text-2xl font-bold gradient-text">{n}</div>
-              <div className="text-xs text-white/40 mt-1">{l}</div>
-            </div>
-          ))}
-        </motion.div>
-      </motion.section>
-
-      {/* ── FEATURES ── */}
-      <section className="relative z-10 px-6 py-24 max-w-7xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-          className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold">Everything you need to <span className="gradient-text">accelerate</span> your career</h2>
-          <p className="mt-4 text-white/50 text-lg max-w-2xl mx-auto">Eight powerful AI-driven features working together to transform your career journey.</p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {FEATURES.map((f, i) => (
-            <motion.div key={f.title}
-              initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.07 }}
-              whileHover={{ y: -6, scale: 1.02 }}
-              className="group relative p-6 rounded-3xl border border-white/8 glass-dark cursor-default overflow-hidden"
-              style={{ boxShadow: `0 0 0 0 ${f.glow}` }}
-              onMouseEnter={e => (e.currentTarget.style.boxShadow = `0 0 30px ${f.glow}`)}
-              onMouseLeave={e => (e.currentTarget.style.boxShadow = "0 0 0 0 transparent")}>
-              <div className="absolute top-0 right-0 w-20 h-20 rounded-bl-full opacity-10 transition-opacity group-hover:opacity-20"
-                style={{ background: `radial-gradient(circle, ${f.color}, transparent)` }} />
-              <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4"
-                style={{ background: `${f.color}22`, border: `1px solid ${f.color}44` }}>
-                <f.icon className="w-6 h-6" style={{ color: f.color }} />
+          <div className="grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0 pt-2">
+            {[
+              ["10K+", "Users"],
+              ["95%", "Accuracy"],
+              ["500+", "Companies"],
+            ].map(([n, l]) => (
+              <div key={l} className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md p-3.5 text-center">
+                <div className="text-xl font-bold gradient-text">{n}</div>
+                <div className="text-[11px] text-slate-300/70 mt-0.5">{l}</div>
               </div>
-              <h3 className="font-bold text-white mb-2">{f.title}</h3>
-              <p className="text-xs text-white/50 leading-relaxed">{f.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── HOW IT WORKS ── */}
-      <section className="relative z-10 px-6 py-24 max-w-7xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-          className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold">How <span className="gradient-text">Disha AI</span> works</h2>
-          <p className="mt-4 text-white/50 max-w-xl mx-auto">Eight intelligent steps to transform your career trajectory.</p>
-        </motion.div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {STEPS.map((s, i) => (
-            <motion.div key={s.n}
-              initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
-              className="relative p-6 rounded-3xl border border-white/8 glass-dark group hover:border-violet-500/40 transition-all duration-300">
-              <div className="text-5xl font-black text-violet-500/15 group-hover:text-violet-500/25 transition-colors mb-4 font-mono">{s.n}</div>
-              <div className="w-10 h-10 rounded-xl bg-violet-500/15 flex items-center justify-center mb-3">
-                <s.icon className="w-5 h-5 text-violet-400" />
-              </div>
-              <h3 className="font-bold text-white mb-1.5">{s.title}</h3>
-              <p className="text-xs text-white/50">{s.desc}</p>
-              {i < STEPS.length - 1 && (
-                <div className="hidden lg:block absolute -right-3 top-1/2 -translate-y-1/2 z-10">
-                  <ChevronRight className="w-5 h-5 text-violet-500/40" />
-                </div>
-              )}
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── JOB MATCHER ── */}
-      <section className="relative z-10 px-6 py-24 max-w-7xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-          className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 text-sm font-medium mb-4">
-            <Zap className="w-4 h-4" /> AI-Powered Opportunity Finder
+            ))}
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold">Jobs & Internships <span className="gradient-text">matched for you</span></h2>
-          <p className="mt-4 text-white/50 max-w-xl mx-auto">Real-time recommendations based on your unique skill profile.</p>
-        </motion.div>
+        </div>
+
+        {/* Dedicated Interactive 3D WebGL Stage */}
+        <div className="relative h-[380px] sm:h-[460px] w-full rounded-[2rem] border border-white/12 bg-[#0F1733]/45 backdrop-blur-md shadow-[0_25px_90px_-20px_rgba(79,70,229,0.45)] overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(124,58,237,0.22),transparent_65%)]" />
+          <ClientOnly fallback={null}>
+            <HeroScene interactive onPulse={() => setPulseCount((c) => c + 1)} />
+          </ClientOnly>
+          <div className="pointer-events-none absolute top-4 left-4 right-4 flex items-center justify-between z-10">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/60 border border-white/15 px-3 py-1 text-[11px] font-semibold text-white/90">
+              <Rotate3d className="w-3.5 h-3.5 text-cyan-400" /> Drag to rotate
+            </span>
+            {pulseCount > 0 && (
+              <span className="rounded-full bg-violet-500/25 border border-violet-400/40 px-3 py-1 text-[11px] font-bold text-violet-200">
+                ⚡ Pulse ×{pulseCount}
+              </span>
+            )}
+          </div>
+          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/60 border border-white/15 px-3.5 py-1.5 text-[11px] text-cyan-200/90">
+              <MousePointerClick className="w-3.5 h-3.5" /> Click core for energy burst
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ── INTERACTIVE FEATURES EXPLORER ── */}
+      <section className="gs-reveal relative z-10 px-6 py-20 max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl md:text-5xl font-bold">
+            Everything you need to <span className="gradient-text">accelerate</span> your career
+          </h2>
+          <p className="mt-3 text-slate-300/70 text-sm sm:text-base max-w-2xl mx-auto">
+            Click any feature card below to preview and launch it directly.
+          </p>
+        </div>
+
+        {/* Live Selected Feature Banner */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentFeature.title}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.25 }}
+            className="mb-8 rounded-3xl border border-white/12 bg-[#101936]/80 backdrop-blur-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl"
+          >
+            <div className="flex items-center gap-4">
+              <div
+                className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ background: `${currentFeature.color}25`, border: `1px solid ${currentFeature.color}55` }}
+              >
+                <currentFeature.icon className="w-7 h-7" style={{ color: currentFeature.color }} />
+              </div>
+              <div>
+                <div className="text-[10px] uppercase tracking-widest font-bold text-cyan-300 mb-0.5">
+                  Selected Module ({activeFeature + 1} / {FEATURES.length})
+                </div>
+                <h3 className="text-xl font-bold text-white">{currentFeature.title}</h3>
+                <p className="text-xs sm:text-sm text-slate-300/80 mt-0.5">{currentFeature.desc}</p>
+              </div>
+            </div>
+            <button
+              onClick={() => navigate({ to: currentFeature.route })}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl gradient-primary-bg text-xs sm:text-sm font-bold text-white shrink-0 hover:opacity-95 cursor-pointer"
+            >
+              Open Module <ArrowRight className="w-4 h-4" />
+            </button>
+          </motion.div>
+        </AnimatePresence>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {FEATURES.map((f, i) => {
+            const isActive = i === activeFeature;
+            return (
+              <div key={f.title} onClick={() => setActiveFeature(i)} className="h-full cursor-pointer">
+                <Tilt3DCard
+                  intensity={5}
+                  glowColor={f.glow}
+                  className={`p-6 rounded-3xl border backdrop-blur-xl transition-all duration-200 ${
+                    isActive
+                      ? "border-cyan-400/60 bg-[#15224A]/90 shadow-[0_0_28px_rgba(6,182,212,0.2)]"
+                      : "border-white/10 bg-[#101936]/70 hover:border-violet-400/40"
+                  }`}
+                >
+                  <div style={{ transform: "translateZ(14px)" }}>
+                    <div
+                      className="w-11 h-11 rounded-2xl flex items-center justify-center mb-4"
+                      style={{ background: `${f.color}22`, border: `1px solid ${f.color}44` }}
+                    >
+                      <f.icon className="w-5 h-5" style={{ color: f.color }} />
+                    </div>
+                    <h3 className="font-bold text-white mb-1.5 text-sm sm:text-base">{f.title}</h3>
+                    <p className="text-xs text-slate-300/70 leading-relaxed">{f.desc}</p>
+                  </div>
+                </Tilt3DCard>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── INTERACTIVE HOW IT WORKS ── */}
+      <section className="gs-reveal relative z-10 px-6 py-20 max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl md:text-5xl font-bold">
+            How <span className="gradient-text">Disha AI</span> works
+          </h2>
+          <p className="mt-3 text-slate-300/70 max-w-xl mx-auto text-sm">
+            Eight intelligent steps from resume upload to landing your dream role.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {STEPS.map((s, i) => {
+            const isSelected = i === activeStep;
+            return (
+              <div key={s.n} onClick={() => setActiveStep(i)} className="h-full cursor-pointer">
+                <Tilt3DCard
+                  intensity={5}
+                  glowColor="rgba(139,92,246,0.2)"
+                  className={`p-6 rounded-3xl border backdrop-blur-xl transition-all duration-200 ${
+                    isSelected
+                      ? "border-violet-400/60 bg-[#15224A]/90 shadow-[0_0_24px_rgba(139,92,246,0.22)]"
+                      : "border-white/10 bg-[#101936]/70 hover:border-violet-400/35"
+                  }`}
+                >
+                  <div style={{ transform: "translateZ(14px)" }}>
+                    <div className="text-4xl font-black text-violet-400/25 mb-3 font-mono">{s.n}</div>
+                    <div className="w-10 h-10 rounded-xl bg-violet-500/20 flex items-center justify-center mb-3">
+                      <s.icon className="w-5 h-5 text-violet-300" />
+                    </div>
+                    <h3 className="font-bold text-white mb-1 text-sm sm:text-base">{s.title}</h3>
+                    <p className="text-xs text-slate-300/70">{s.desc}</p>
+                  </div>
+                </Tilt3DCard>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── INTERACTIVE JOB MATCHER PREVIEW ── */}
+      <section className="gs-reveal relative z-10 px-6 py-20 max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 text-cyan-200 text-xs font-semibold mb-4">
+            <Zap className="w-3.5 h-3.5" /> Live Opportunity Preview
+          </div>
+          <h2 className="text-3xl md:text-5xl font-bold">
+            Jobs & Internships <span className="gradient-text">matched for you</span>
+          </h2>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {JOBS.map((job, i) => (
-            <motion.div key={job.title}
-              initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
-              className={`relative p-6 rounded-3xl border glass-dark transition-all duration-300 cursor-pointer ${activeJob === i ? "border-violet-500/60 shadow-[0_0_30px_rgba(139,92,246,0.2)]" : "border-white/8 hover:border-violet-500/30"}`}
-              onClick={() => setActiveJob(i)}>
-              {/* Match badge */}
-              <div className="absolute top-4 right-4 flex items-center gap-1 px-3 py-1 rounded-full bg-violet-500/20 border border-violet-500/40 text-violet-300 text-xs font-bold">
-                <Sparkles className="w-3 h-3" /> {job.match}% Match
-              </div>
-              <div className="mb-4">
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${job.type === "Internship" ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30" : "bg-green-500/20 text-green-400 border border-green-500/30"}`}>
-                  {job.type}
-                </span>
-              </div>
-              <h3 className="text-lg font-bold mb-1">{job.title}</h3>
-              <p className="text-sm text-white/50 mb-4">{job.company}</p>
-              <div className="space-y-2 mb-4">
-                <div className="flex items-center gap-2 text-xs text-white/50"><MapPin className="w-3.5 h-3.5 text-violet-400" />{job.location}</div>
-                <div className="flex items-center gap-2 text-xs text-white/80 font-semibold"><DollarSign className="w-3.5 h-3.5 text-cyan-400" />{job.salary}</div>
-              </div>
-              <div className="flex flex-wrap gap-1.5 mb-5">
-                {job.skills.map(s => (
-                  <span key={s} className="px-2 py-0.5 rounded text-xs bg-white/5 border border-white/10 text-white/60">{s}</span>
-                ))}
-              </div>
-              {/* Match bar */}
-              <div className="w-full h-1.5 rounded-full bg-white/10 mb-4">
-                <motion.div className="h-full rounded-full" style={{ background: "linear-gradient(90deg,#8B5CF6,#06B6D4)" }}
-                  initial={{ width: 0 }} whileInView={{ width: `${job.match}%` }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.3 + i * 0.1 }} />
-              </div>
-              <button onClick={() => navigate({ to: "/dashboard" })}
-                className="w-full py-2.5 rounded-xl text-sm font-bold bg-violet-500/15 border border-violet-500/30 text-violet-300 hover:bg-violet-500/25 transition-colors">
-                Apply Now <ArrowRight className="w-3.5 h-3.5 inline ml-1" />
-              </button>
-            </motion.div>
+            <div key={job.title} onClick={() => setActiveJob(i)} className="h-full cursor-pointer">
+              <Tilt3DCard
+                intensity={6}
+                glowColor="rgba(6,182,212,0.2)"
+                className={`relative p-6 rounded-3xl border backdrop-blur-xl transition-all duration-300 ${
+                  activeJob === i
+                    ? "border-cyan-400/60 bg-[#15224A]/90 shadow-[0_0_28px_rgba(6,182,212,0.2)]"
+                    : "border-white/10 bg-[#101936]/75 hover:border-violet-400/40"
+                }`}
+              >
+                <div style={{ transform: "translateZ(14px)" }}>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${job.type === "Internship" ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"}`}>
+                      {job.type}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 text-xs font-bold">
+                      <Sparkles className="w-3 h-3" /> {job.match}% Match
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-bold mb-1 text-white">{job.title}</h3>
+                  <p className="text-sm text-slate-300/70 mb-4">{job.company}</p>
+                  <div className="space-y-1.5 mb-4">
+                    <div className="flex items-center gap-2 text-xs text-slate-300/75"><MapPin className="w-3.5 h-3.5 text-violet-400" />{job.location}</div>
+                    <div className="flex items-center gap-2 text-xs text-white font-semibold"><DollarSign className="w-3.5 h-3.5 text-cyan-400" />{job.salary}</div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 mb-5">
+                    {job.skills.map((s) => (
+                      <span key={s} className="px-2 py-0.5 rounded text-xs bg-white/8 border border-white/10 text-slate-200">{s}</span>
+                    ))}
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-white/10 mb-4 overflow-hidden">
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{ background: "linear-gradient(90deg,#8B5CF6,#06B6D4)" }}
+                      initial={{ width: 0 }}
+                      whileInView={{ width: `${job.match}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.9, delay: 0.2 + i * 0.1 }}
+                    />
+                  </div>
+                  <button
+                    onClick={() => navigate({ to: "/companies" })}
+                    className="w-full py-2.5 rounded-xl text-sm font-bold bg-violet-500/20 border border-violet-400/35 text-violet-200 hover:bg-violet-500/30 transition-colors cursor-pointer"
+                  >
+                    Explore Careers <ArrowRight className="w-3.5 h-3.5 inline ml-1" />
+                  </button>
+                </div>
+              </Tilt3DCard>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* ── CTA ── */}
-      <section className="relative z-10 px-6 py-32 text-center">
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-[600px] h-[600px] rounded-full blur-[120px] opacity-20" style={{ background: "radial-gradient(circle, rgba(139,92,246,0.8), rgba(6,182,212,0.4))" }} />
-        </div>
-        <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="relative max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-violet-500/30 bg-violet-500/10 text-violet-300 text-sm font-medium mb-8">
-            <Star className="w-4 h-4" /> Start your journey today
+      {/* ── CLEAN CTA ── */}
+      <section className="gs-reveal relative z-10 px-6 py-24 text-center">
+        <div className="max-w-3xl mx-auto rounded-[2rem] border border-white/12 bg-[#101936]/75 backdrop-blur-xl p-8 sm:p-12 shadow-2xl">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-violet-400/35 bg-violet-500/15 text-violet-200 text-xs font-semibold mb-6">
+            <Star className="w-3.5 h-3.5" /> Start your journey today
           </div>
-          <h2 className="text-5xl md:text-6xl font-bold leading-tight mb-6">
+          <h2 className="text-3xl sm:text-5xl font-bold leading-tight mb-5">
             Your Career Journey <br /><span className="gradient-text">Starts Here</span>
           </h2>
-          <p className="text-lg text-white/60 max-w-2xl mx-auto mb-12">
-            Disha AI helps students and professionals discover their strengths, improve their skills,
-            find jobs and internships, and achieve their dream careers.
+          <p className="text-sm sm:text-base text-slate-300/80 max-w-2xl mx-auto mb-8">
+            Disha AI helps students and professionals discover their strengths, improve their skills, and achieve their dream careers.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <button onClick={() => navigate({ to: "/dashboard" })}
-              className="group flex items-center gap-2 px-10 py-4 rounded-2xl gradient-aurora-bg font-bold text-white text-lg shadow-[0_0_40px_rgba(139,92,246,0.5)] hover:-translate-y-1 hover:shadow-[0_0_60px_rgba(139,92,246,0.8)] transition-all duration-300">
-              Get Started Free <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            <button
+              onClick={() => navigate({ to: "/dashboard" })}
+              className="group flex items-center gap-2 px-8 py-3.5 rounded-2xl gradient-aurora-bg font-bold text-white shadow-[0_0_32px_rgba(139,92,246,0.45)] hover:-translate-y-0.5 transition-all cursor-pointer"
+            >
+              Get Started Free <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
-            <Link to="/dashboard"
-              className="flex items-center gap-2 px-10 py-4 rounded-2xl border border-white/20 bg-white/5 text-white font-semibold text-lg hover:bg-white/10 transition-all duration-300 backdrop-blur-sm">
-              Explore Opportunities
+            <Link
+              to="/companies"
+              className="flex items-center gap-2 px-8 py-3.5 rounded-2xl border border-white/20 bg-white/8 text-white font-semibold hover:bg-white/15 transition-all"
+            >
+              Explore Careers
             </Link>
           </div>
-          <div className="mt-10 flex items-center justify-center gap-6 text-sm text-white/40">
-            {["No credit card required", "Free to start", "AI-powered insights"].map((t, i) => (
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-300/60">
+            {["No credit card required", "Free to start", "AI-powered insights"].map((t) => (
               <div key={t} className="flex items-center gap-1.5">
                 <CheckCircle className="w-4 h-4 text-violet-400" /> {t}
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-white/5 px-6 py-8 text-center text-xs text-white/30">
-        © 2025 Disha AI • Intelligent Career Guidance Platform
+      <footer className="relative z-10 border-t border-white/10 px-6 py-8 text-center text-xs text-slate-400/70">
+        © 2026 Disha AI • Intelligent Career Guidance Platform
       </footer>
     </div>
   );

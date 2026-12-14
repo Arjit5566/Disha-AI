@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TrendingJobsRouteImport } from './routes/trending-jobs'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProcessingRouteImport } from './routes/processing'
@@ -16,11 +17,17 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as LabRouteImport } from './routes/lab'
 import { Route as InterviewRouteImport } from './routes/interview'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as CompaniesRouteImport } from './routes/companies'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RoadmapIdRouteImport } from './routes/roadmap.$id'
 import { Route as ResultsIdRouteImport } from './routes/results.$id'
 
+const TrendingJobsRoute = TrendingJobsRouteImport.update({
+  id: '/trending-jobs',
+  path: '/trending-jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QuizRoute = QuizRouteImport.update({
   id: '/quiz',
   path: '/quiz',
@@ -56,6 +63,11 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompaniesRoute = CompaniesRouteImport.update({
+  id: '/companies',
+  path: '/companies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -80,6 +92,7 @@ const ResultsIdRoute = ResultsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/companies': typeof CompaniesRoute
   '/dashboard': typeof DashboardRoute
   '/interview': typeof InterviewRoute
   '/lab': typeof LabRoute
@@ -87,12 +100,14 @@ export interface FileRoutesByFullPath {
   '/processing': typeof ProcessingRoute
   '/profile': typeof ProfileRoute
   '/quiz': typeof QuizRoute
+  '/trending-jobs': typeof TrendingJobsRoute
   '/results/$id': typeof ResultsIdRoute
   '/roadmap/$id': typeof RoadmapIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/companies': typeof CompaniesRoute
   '/dashboard': typeof DashboardRoute
   '/interview': typeof InterviewRoute
   '/lab': typeof LabRoute
@@ -100,6 +115,7 @@ export interface FileRoutesByTo {
   '/processing': typeof ProcessingRoute
   '/profile': typeof ProfileRoute
   '/quiz': typeof QuizRoute
+  '/trending-jobs': typeof TrendingJobsRoute
   '/results/$id': typeof ResultsIdRoute
   '/roadmap/$id': typeof RoadmapIdRoute
 }
@@ -107,6 +123,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/companies': typeof CompaniesRoute
   '/dashboard': typeof DashboardRoute
   '/interview': typeof InterviewRoute
   '/lab': typeof LabRoute
@@ -114,6 +131,7 @@ export interface FileRoutesById {
   '/processing': typeof ProcessingRoute
   '/profile': typeof ProfileRoute
   '/quiz': typeof QuizRoute
+  '/trending-jobs': typeof TrendingJobsRoute
   '/results/$id': typeof ResultsIdRoute
   '/roadmap/$id': typeof RoadmapIdRoute
 }
@@ -122,6 +140,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/companies'
     | '/dashboard'
     | '/interview'
     | '/lab'
@@ -129,12 +148,14 @@ export interface FileRouteTypes {
     | '/processing'
     | '/profile'
     | '/quiz'
+    | '/trending-jobs'
     | '/results/$id'
     | '/roadmap/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/companies'
     | '/dashboard'
     | '/interview'
     | '/lab'
@@ -142,12 +163,14 @@ export interface FileRouteTypes {
     | '/processing'
     | '/profile'
     | '/quiz'
+    | '/trending-jobs'
     | '/results/$id'
     | '/roadmap/$id'
   id:
     | '__root__'
     | '/'
     | '/auth'
+    | '/companies'
     | '/dashboard'
     | '/interview'
     | '/lab'
@@ -155,6 +178,7 @@ export interface FileRouteTypes {
     | '/processing'
     | '/profile'
     | '/quiz'
+    | '/trending-jobs'
     | '/results/$id'
     | '/roadmap/$id'
   fileRoutesById: FileRoutesById
@@ -162,6 +186,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  CompaniesRoute: typeof CompaniesRoute
   DashboardRoute: typeof DashboardRoute
   InterviewRoute: typeof InterviewRoute
   LabRoute: typeof LabRoute
@@ -169,12 +194,20 @@ export interface RootRouteChildren {
   ProcessingRoute: typeof ProcessingRoute
   ProfileRoute: typeof ProfileRoute
   QuizRoute: typeof QuizRoute
+  TrendingJobsRoute: typeof TrendingJobsRoute
   ResultsIdRoute: typeof ResultsIdRoute
   RoadmapIdRoute: typeof RoadmapIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/trending-jobs': {
+      id: '/trending-jobs'
+      path: '/trending-jobs'
+      fullPath: '/trending-jobs'
+      preLoaderRoute: typeof TrendingJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/quiz': {
       id: '/quiz'
       path: '/quiz'
@@ -224,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/companies': {
+      id: '/companies'
+      path: '/companies'
+      fullPath: '/companies'
+      preLoaderRoute: typeof CompaniesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -258,6 +298,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  CompaniesRoute: CompaniesRoute,
   DashboardRoute: DashboardRoute,
   InterviewRoute: InterviewRoute,
   LabRoute: LabRoute,
@@ -265,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProcessingRoute: ProcessingRoute,
   ProfileRoute: ProfileRoute,
   QuizRoute: QuizRoute,
+  TrendingJobsRoute: TrendingJobsRoute,
   ResultsIdRoute: ResultsIdRoute,
   RoadmapIdRoute: RoadmapIdRoute,
 }

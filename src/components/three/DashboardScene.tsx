@@ -2,6 +2,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Sparkles, Stars } from "@react-three/drei";
 import { Suspense, useRef, useMemo } from "react";
 import * as THREE from "three";
+import { FixedSceneShell, ScrollParallaxRig } from "./SceneRig";
 
 function NeuralNetwork() {
   const pointsRef = useRef<THREE.Points>(null);
@@ -132,21 +133,23 @@ function OrbitingDots() {
 
 export function DashboardScene() {
   return (
-    <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
+    <FixedSceneShell>
       <Canvas
-        camera={{ position: [0, 0, 5], fov: 60 }}
+        camera={{ position: [0, 0, 5.2], fov: 58 }}
         dpr={[1, 1.5]}
         gl={{ antialias: true, alpha: true }}
-        className="w-full h-full"
+        className="w-full h-full pointer-events-none"
+        style={{ pointerEvents: "none", touchAction: "auto" }}
       >
         <Suspense fallback={null}>
-          <ambientLight intensity={0.4} />
+          <ScrollParallaxRig mouseStrength={0.5} scrollStrength={1.1} />
+          <ambientLight intensity={0.45} />
           <NeuralNetwork />
           <OrbitingDots />
-          <Sparkles count={50} scale={6} size={2} speed={0.3} color="#a78bfa" />
+          <Sparkles count={55} scale={7} size={2.2} speed={0.35} color="#a78bfa" />
           <Stars radius={60} depth={30} count={500} factor={3} fade speed={0.5} />
         </Suspense>
       </Canvas>
-    </div>
+    </FixedSceneShell>
   );
 }

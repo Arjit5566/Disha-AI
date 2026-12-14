@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { QuizScene } from "@/components/three/QuizScene";
 import { MagneticButton } from "@/components/effects/MagneticButton";
+import { Tilt3DCard } from "@/components/effects/Tilt3DCard";
 import { generateQuiz, saveQuizResult, listQuizResults } from "@/lib/quiz.functions";
 
 const SUBJECTS = ["Data Structures & Algorithms", "Database Management Systems", "Operating Systems", "Computer Networks", "Web Development", "Machine Learning", "System Design"];
@@ -238,41 +239,69 @@ export default function QuizClient() {
               exit={{ opacity: 0, y: -15 }}
               className="space-y-8"
             >
-              <div className="text-center">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary mb-4">
-                  <Brain className="h-3.5 w-3.5" /> Note-to-Quiz Engine
-                </div>
-                <h1 className="text-4xl font-bold md:text-5xl tracking-tight text-foreground leading-tight">
+              <div className="text-center space-y-3">
+                <motion.div
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/15 border border-primary/30 text-xs font-bold text-primary shadow-[0_0_20px_rgba(124,58,237,0.2)]"
+                >
+                  <Brain className="h-4 w-4" /> AI Note-to-Quiz Studio
+                </motion.div>
+                <h1 className="text-4xl font-extrabold md:text-5xl tracking-tight text-foreground leading-tight">
                   Intelligent <span className="gradient-text">Quiz AI</span>
                 </h1>
-                <p className="mt-3 text-sm text-muted-foreground max-w-xl mx-auto">
-                  Paste code, study notes, or upload PDF slides. Our AI agent compiles difficulty-adjusted questions to test your engineering retention.
+                <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
+                  Paste study notes or upload PDF slides. Our AI compiles difficulty-adjusted interactive MCQs with instant explanations and analytics.
                 </p>
+              </div>
+
+              {/* Difficulty Pill Bar */}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mr-1">Mode:</span>
+                {DIFFICULTIES.map((d) => {
+                  const active = difficulty === d;
+                  return (
+                    <motion.button
+                      key={d}
+                      type="button"
+                      whileHover={{ y: -2, scale: 1.04 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => setDifficulty(d)}
+                      className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                        active
+                          ? "bg-primary text-white border-primary shadow-[0_0_18px_rgba(124,58,237,0.4)]"
+                          : "bg-card/70 backdrop-blur-md border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+                      }`}
+                    >
+                      {d}
+                    </motion.button>
+                  );
+                })}
               </div>
 
               <div className="grid gap-6 md:grid-cols-2">
                 {/* Inputs area */}
-                <div className="card rounded-3xl p-6 space-y-4 flex flex-col justify-between">
+                <Tilt3DCard intensity={4} glowColor="rgba(124, 58, 237, 0.16)">
+                <div className="card rounded-3xl p-6 space-y-5 flex flex-col justify-between h-full bg-card/85 backdrop-blur-xl border border-primary/20 shadow-[0_12px_40px_rgba(0,0,0,0.08)]">
                   <div className="space-y-4">
+                    <div className="flex items-center gap-3 pb-3 border-b border-border/60">
+                      <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-primary/25 to-violet-500/20 text-primary border border-primary/25">
+                        <BookOpen className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-foreground">1. Subject & Notes</h3>
+                        <p className="text-[11px] text-muted-foreground">Pick a topic and paste study content</p>
+                      </div>
+                    </div>
+
                     <div>
                       <label className="text-xs font-bold text-muted-foreground block mb-2">Subject Category</label>
                       <select 
                         value={subject} 
                         onChange={e => setSubject(e.target.value)}
-                        className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-xs font-medium text-foreground outline-none focus:border-primary"
+                        className="w-full bg-background/80 border border-border rounded-xl px-4 py-2.5 text-xs font-medium text-foreground outline-none focus:border-primary transition-colors"
                       >
                         {SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-muted-foreground block mb-2">Difficulty</label>
-                      <select 
-                        value={difficulty} 
-                        onChange={e => setDifficulty(e.target.value)}
-                        className="w-full bg-background border border-border rounded-xl px-4 py-2.5 text-xs font-medium text-foreground outline-none focus:border-primary"
-                      >
-                        {DIFFICULTIES.map(d => <option key={d} value={d}>{d}</option>)}
                       </select>
                     </div>
 
@@ -281,33 +310,44 @@ export default function QuizClient() {
                       <textarea
                         value={notes}
                         onChange={e => setNotes(e.target.value)}
-                        placeholder="Paste summaries, lecture nodes or code blocks here (min 15 chars)..."
+                        placeholder="Paste summaries, lecture notes or code blocks here (min 15 chars)..."
                         disabled={!!file}
-                        className="w-full h-36 bg-background border border-border rounded-xl p-4 text-xs outline-none focus:border-primary resize-none placeholder:text-muted-foreground disabled:opacity-50"
+                        className="w-full h-36 bg-background/80 border border-border rounded-xl p-4 text-xs outline-none focus:border-primary resize-none placeholder:text-muted-foreground disabled:opacity-50 transition-colors"
                       />
                     </div>
                   </div>
                 </div>
+                </Tilt3DCard>
 
                 {/* File Upload / Drag card */}
-                <div className="card rounded-3xl p-6 flex flex-col justify-between">
+                <Tilt3DCard intensity={4} glowColor="rgba(6, 182, 212, 0.16)">
+                <div className="card rounded-3xl p-6 flex flex-col justify-between h-full bg-card/85 backdrop-blur-xl border border-cyan-500/20 shadow-[0_12px_40px_rgba(0,0,0,0.08)]">
                   <div>
-                    <label className="text-xs font-bold text-muted-foreground block mb-2">Option B: Upload Slides / PDF Notes</label>
+                    <div className="flex items-center gap-3 pb-3 mb-4 border-b border-border/60">
+                      <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-cyan-500/25 to-blue-500/20 text-cyan-400 border border-cyan-500/25">
+                        <Upload className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-foreground">2. Upload PDF Slides</h3>
+                        <p className="text-[11px] text-muted-foreground">Or drop your PDF document here</p>
+                      </div>
+                    </div>
+
                     <div
                       onDragOver={e => { e.preventDefault(); setDragOver(true); }}
                       onDragLeave={() => setDragOver(false)}
                       onDrop={e => { e.preventDefault(); setDragOver(false); handleFileSelect(e.dataTransfer.files?.[0]); }}
                       onClick={() => fileInputRef.current?.click()}
-                      className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition-all min-h-[170px] flex flex-col justify-center ${dragOver ? "border-primary bg-primary/5 scale-[1.01]" : "border-border bg-muted/20 hover:border-primary/60"}`}
+                      className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition-all min-h-[175px] flex flex-col justify-center ${dragOver ? "border-cyan-400 bg-cyan-500/10 scale-[1.01]" : "border-border bg-muted/25 hover:border-cyan-400/60 hover:bg-cyan-500/5"}`}
                     >
                       <input ref={fileInputRef} type="file" accept="application/pdf" className="hidden" onChange={e => handleFileSelect(e.target.files?.[0])} />
                       {file ? (
-                        <div className="flex items-center justify-between rounded-xl bg-muted p-3 text-left">
+                        <div className="flex items-center justify-between rounded-xl bg-muted p-3 text-left border border-border">
                           <div className="flex items-center gap-3 truncate">
-                            <FileText className="h-5 w-5 text-primary shrink-0" />
+                            <FileText className="h-5 w-5 text-cyan-400 shrink-0" />
                             <div className="min-w-0">
-                              <div className="truncate text-xs font-medium text-foreground">{file.name}</div>
-                              <div className="text-[10px] text-muted-foreground">PDF Document</div>
+                              <div className="truncate text-xs font-bold text-foreground">{file.name}</div>
+                              <div className="text-[10px] text-muted-foreground">PDF Document ready</div>
                             </div>
                           </div>
                           <button onClick={e => { e.stopPropagation(); setFile(null); }} className="p-1 hover:bg-destructive/10 rounded-full">
@@ -316,37 +356,44 @@ export default function QuizClient() {
                         </div>
                       ) : (
                         <div>
-                          <Upload className="mx-auto h-7 w-7 text-primary/80 mb-2" />
-                          <div className="text-xs font-medium text-foreground">Select PDF slides file</div>
-                          <div className="text-[10px] text-muted-foreground mt-1">drag and drop here</div>
+                          <motion.div animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 2.4 }}>
+                            <Upload className="mx-auto h-8 w-8 text-cyan-400 mb-2" />
+                          </motion.div>
+                          <div className="text-xs font-semibold text-foreground">Select PDF slides file</div>
+                          <div className="text-[10px] text-muted-foreground mt-1">Drag and drop or click to browse</div>
                         </div>
                       )}
                     </div>
                   </div>
 
                   <div className="mt-6">
-                    <MagneticButton onClick={handleStartQuiz} className="w-full py-2.5 text-xs font-bold">
+                    <MagneticButton onClick={handleStartQuiz} className="w-full py-3 text-xs font-bold shadow-[0_0_25px_rgba(124,58,237,0.3)]">
                       <span className="flex items-center gap-1.5 justify-center"><Sparkles className="h-4 w-4" /> Generate Quiz Now</span>
                     </MagneticButton>
                   </div>
                 </div>
+                </Tilt3DCard>
               </div>
 
               {/* History section */}
               {history.length > 0 && (
                 <div className="border-t border-border pt-8">
-                  <h3 className="text-sm font-bold text-muted-foreground mb-4">Past Quiz Performances</h3>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <h3 className="text-sm font-bold text-muted-foreground mb-4 flex items-center gap-2">
+                    <Award className="h-4 w-4 text-primary" /> Past Quiz Performances
+                  </h3>
+                  <div className="grid gap-4 sm:grid-cols-3">
                     {history.slice(0, 3).map((h: any) => (
-                      <div key={h.id} className="p-4 bg-muted border border-border rounded-2xl flex justify-between items-center">
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-bold text-foreground truncate">{h.subject}</h4>
-                          <span className="text-[10px] text-muted-foreground">{h.difficulty} Mode</span>
+                      <Tilt3DCard key={h.id} intensity={6} glowColor="rgba(124, 58, 237, 0.16)">
+                        <div className="p-4 bg-card/80 backdrop-blur-xl border border-border rounded-2xl flex justify-between items-center h-full shadow-sm hover:border-primary/40 transition-colors">
+                          <div className="min-w-0">
+                            <h4 className="text-xs font-bold text-foreground truncate">{h.subject}</h4>
+                            <span className="text-[10px] text-muted-foreground">{h.difficulty} Mode</span>
+                          </div>
+                          <div className="text-xs font-black text-primary bg-primary/15 border border-primary/25 px-2.5 py-1 rounded-xl shrink-0">
+                            {h.score}%
+                          </div>
                         </div>
-                        <div className="text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded-lg">
-                          {h.score}%
-                        </div>
-                      </div>
+                      </Tilt3DCard>
                     ))}
                   </div>
                 </div>

@@ -1,7 +1,7 @@
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import {
   LogOut, LayoutDashboard, User as UserIcon, Sun, Moon, Brain, Code,
-  Sparkles, Menu, X, ChevronRight, ChevronLeft, Mic
+  Sparkles, Menu, X, ChevronRight, ChevronLeft, Mic, Building2, Flame
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useRef } from "react";
@@ -96,6 +96,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const navItems = [
     { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+    { name: "Trending Jobs", path: "/trending-jobs", icon: Flame },
+    { name: "Company Explorer", path: "/companies", icon: Building2 },
     { name: "Quiz AI",   path: "/quiz",      icon: Brain },
     { name: "Lab",       path: "/lab",        icon: Code },
     { name: "Interview", path: "/interview",  icon: Mic },
@@ -411,12 +413,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               <NotificationCenter />
 
               {/* User Profile / Avatar circle */}
-              <div className="flex items-center gap-2 pl-3 border-l border-border ml-1">
+              <Link
+                to="/profile"
+                className="flex items-center gap-2 pl-3 border-l border-border ml-1 group hover:opacity-90 transition-opacity cursor-pointer"
+                title="View Profile Details"
+              >
                 <motion.div
                   whileHover={{ scale: 1.08, rotateY: 15 }}
                   whileTap={{ scale: 0.95 }}
                   transition={{ type: "spring", stiffness: 400, damping: 18 }}
-                  className="relative flex h-9 w-9 items-center justify-center rounded-full text-primary text-xs font-bold select-none cursor-default"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full text-primary text-xs font-bold select-none cursor-pointer"
                   style={{
                     background: "linear-gradient(135deg, rgba(124,58,237,0.15), rgba(37,99,235,0.12))",
                     border: "1.5px solid rgba(124,58,237,0.35)",
@@ -433,14 +439,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </motion.div>
 
                 <div className="hidden sm:flex flex-col text-left">
-                  <span className="text-xs font-bold text-foreground leading-tight max-w-[100px] truncate">
+                  <span className="text-xs font-bold text-foreground leading-tight max-w-[100px] truncate group-hover:text-primary transition-colors">
                     {name}
                   </span>
                   <span className="text-[10px] text-muted-foreground leading-none mt-0.5">
                     Online
                   </span>
                 </div>
-              </div>
+              </Link>
 
             </div>
           </div>

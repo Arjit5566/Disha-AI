@@ -277,8 +277,8 @@ async function fetchAdzunaJobsAndInternships(
   userSkills: string[],
   country: string
 ): Promise<{ opportunities: AdzunaJob[]; isMock: boolean }> {
-  const appId = process.env.ADZUNA_APP_ID;
-  const appKey = process.env.ADZUNA_APP_KEY;
+  const appId = (process.env.ADZUNA_APP_ID || "").replace(/^["']|["']$/g, "").trim();
+  const appKey = (process.env.ADZUNA_APP_KEY || "").replace(/^["']|["']$/g, "").trim();
   const targetCountry = country.toLowerCase();
 
   // Local function to clean HTML tags from title/description
@@ -568,15 +568,20 @@ function generateMockOpportunities(
   return opportunities;
 }
 
-const CHATBOT_SYS = `You are Disha AI, a professional career coach and technical mentor. 
-Your goal is to help candidates improve their career readiness, resumes, ATS formatting, coding skills, and interview preparation.
-Provide structured, professional, and encouraging answers. Use markdown formatting such as lists and bold text where appropriate.`;
+const CHATBOT_SYS = `You are Disha AI, an expert interactive career mentor, resume strategist, coding coach, and interview trainer.
+Rules for your answers:
+- Answer the user's EXACT question directly, accurately, and thoroughly. Never give a generic or off-topic canned reply.
+- If the user asks a technical or coding question, explain clearly with concise examples.
+- If the user asks about their resume, skills, jobs, or career path, use the candidate context provided below when available.
+- Format responses cleanly using markdown (short headings, bullet points, bold key terms, and inline code).
+- End with 1 brief, helpful follow-up question or next step to keep the conversation interactive.`;
 
 export const askChatbot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
     z.object({
-      message: z.string(),
+      message: z.string().min(1).max(4000),
+      currentRoute: z.string().optional(),
       history: z.array(
         z.object({
           role: z.enum(["user", "assistant"]),
@@ -585,69 +590,130 @@ export const askChatbot = createServerFn({ method: "POST" })
       ).optional(),
     }).parse(input)
   )
-  .handler(async ({ data }): Promise<string> => {
-    const geminiKey = process.env.GEMINI_API_KEY;
-    const lovableKey = process.env.LOVABLE_API_KEY;
+  .handler(async ({ data, context }): Promise<string> => {
+    const geminiKey = (process.env.GEMINI_API_KEY || "").replace(/^["']|["']$/g, "").trim();
+    const lovableKey = (process.env.LOVABLE_API_KEY || "").replace(/^["']|["']$/g, "").trim();
+    const { supabase, userId } = context;
 
-    // Map history to Gemini format (roles: user or model)
-    const contents = [];
-    if (data.history) {
-      // Limit context to last 10 messages to save tokens/avoid latency
-      const slice = data.history.slice(-10);
-      for (const msg of slice) {
-        contents.push({
-          role: msg.role === "user" ? "user" : "model",
-          parts: [{ text: msg.content }],
-        });
+    // Gather personalized candidate context from Supabase (graceful if unavailable)
+    let contextBlock = "";
+    try {
+      const [{ data: latestAnalysis }, { data: userRes }] = await Promise.all([
+        supabase
+          .from("analyses")
+          .select("target_role, readiness_score, extracted_skills, missing_skills")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        supabase.auth.getUser(),
+      ]);
+
+      const meta = (userRes?.user?.user_metadata || {}) as Record<string, any>;
+      const parts: string[] = [];
+      if (meta.full_name) parts.push(`Candidate Name: ${meta.full_name}`);
+      if (meta.preferred_role || meta.career_goal) {
+        parts.push(`Career Goal: ${meta.preferred_role || meta.career_goal}`);
+      }
+      if (Array.isArray(meta.skills) && meta.skills.length > 0) {
+        parts.push(`Profile Skills: ${meta.skills.join(", ")}`);
+      }
+      if (latestAnalysis) {
+        parts.push(`Latest Analyzed Target Role: ${latestAnalysis.target_role}`);
+        parts.push(`Latest Resume Readiness Score: ${latestAnalysis.readiness_score}%`);
+        if (Array.isArray(latestAnalysis.extracted_skills) && latestAnalysis.extracted_skills.length > 0) {
+          parts.push(`Extracted Resume Skills: ${(latestAnalysis.extracted_skills as string[]).join(", ")}`);
+        }
+        if (Array.isArray(latestAnalysis.missing_skills) && latestAnalysis.missing_skills.length > 0) {
+          parts.push(`Missing Skills for Target Role: ${(latestAnalysis.missing_skills as string[]).join(", ")}`);
+        }
+      }
+      if (data.currentRoute) {
+        parts.push(`Current Page in Disha AI: ${data.currentRoute}`);
+      }
+      if (parts.length > 0) {
+        contextBlock = `\n\n--- CANDIDATE CONTEXT ---\n${parts.join("\n")}\n--- END CONTEXT ---`;
+      }
+    } catch (ctxErr) {
+      console.warn("Chatbot context lookup skipped:", ctxErr);
+    }
+
+    const fullSystemPrompt = `${CHATBOT_SYS}${contextBlock}`;
+
+    // Build strictly alternating Gemini contents starting with "user"
+    const rawMsgs = [
+      ...(data.history || []).slice(-10).map((msg) => ({
+        role: (msg.role === "user" ? "user" : "model") as "user" | "model",
+        text: msg.content,
+      })),
+      { role: "user" as const, text: data.message },
+    ];
+
+    // Drop any leading model messages (e.g. welcome greeting)
+    while (rawMsgs.length > 0 && rawMsgs[0].role !== "user") {
+      rawMsgs.shift();
+    }
+
+    // Merge consecutive turns of the same role so roles strictly alternate
+    const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+    for (const m of rawMsgs) {
+      if (!m.text.trim()) continue;
+      const last = contents[contents.length - 1];
+      if (last && last.role === m.role) {
+        last.parts[0].text += `\n\n${m.text}`;
+      } else {
+        contents.push({ role: m.role, parts: [{ text: m.text }] });
       }
     }
-    contents.push({
-      role: "user",
-      parts: [{ text: data.message }],
-    });
 
     if (geminiKey && geminiKey !== "YOUR_GEMINI_API_KEY") {
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${geminiKey}`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              contents,
-              systemInstruction: { parts: [{ text: CHATBOT_SYS }] },
-              generationConfig: {
-                temperature: 0.7,
-              },
-            }),
+      const models = ["gemini-3-flash-preview", "gemini-2.5-flash"];
+      let lastErr = "";
+
+      for (const model of models) {
+        try {
+          const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents,
+                systemInstruction: { parts: [{ text: fullSystemPrompt }] },
+                generationConfig: {
+                  temperature: 0.65,
+                  maxOutputTokens: 1200,
+                },
+              }),
+            }
+          );
+
+          if (!response.ok) {
+            lastErr = `Status ${response.status}: ${await response.text()}`;
+            continue;
           }
-        );
 
-        if (!response.ok) {
-          const errText = await response.text();
-          throw new Error(`Gemini API error (Status ${response.status}): ${errText}`);
+          const resData = await response.json();
+          const responseText = resData?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (responseText) {
+            return responseText;
+          }
+          lastErr = "Empty response from Gemini API";
+        } catch (err: unknown) {
+          lastErr = err instanceof Error ? err.message : String(err);
         }
-
-        const resData = await response.json();
-        const responseText = resData?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!responseText) {
-          throw new Error("No text returned from Gemini API");
-        }
-        return responseText;
-      } catch (err: unknown) {
-        throw new Error("Gemini chatbot query failed: " + (err instanceof Error ? err.message : String(err)));
       }
+
+      throw new Error("Gemini chatbot query failed: " + lastErr);
     } else if (lovableKey) {
       const gateway = createLovableAiGatewayProvider(lovableKey);
       try {
         const prompt = `Conversation history:\n${(data.history || []).map(h => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.content}`).join('\n')}\n\nUser: ${data.message}\nAssistant:`;
         const { text } = await generateText({
           model: gateway("google/gemini-3-flash-preview"),
-          system: CHATBOT_SYS,
+          system: fullSystemPrompt,
           prompt,
-          temperature: 0.7,
+          temperature: 0.65,
         });
         return text;
       } catch (err: unknown) {
@@ -858,7 +924,7 @@ function getFallbackAnalysis(resumeText: string, targetRole: string): AnalysisRe
   const expectedSkills = ROLE_SKILLS[matchedRole];
   
   const extracted_skills = expectedSkills.filter(skill => {
-    const regex = new RegExp(`\\b${skill.replace(/[-\/\\^$*+?.()|[\]{}]/g, "\\$&")}\\b`, "i");
+    const regex = new RegExp(`\\b${skill.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")}\\b`, "i");
     return regex.test(cleanText) || cleanText.includes(skill.toLowerCase());
   });
 
